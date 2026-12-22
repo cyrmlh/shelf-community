@@ -1,8 +1,9 @@
 import Foundation
+import Observation
 import Darwin
 
 @main struct Tests {
-    static func main() throws {
+    @MainActor static func main() throws {
         let fm=FileManager.default
         let temp=fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
         try fm.createDirectory(at:temp,withIntermediateDirectories:true)
@@ -51,6 +52,34 @@ import Darwin
         try fm.removeItem(at:temp.appendingPathComponent("repos/todo"))
         check(scan("repos").count==1,"removed folder disappears")
         check(!Catalog.allowed(URL(fileURLWithPath:"/"),scope:.projects),"root refused")
+        // Exercise the actual model without starting folder access or background work.
+        let library = Library()
+        let changes = ChangeFlag()
+        withObservationTracking {
+            _ = library.pins.contains("demo")
+        } onChange: {
+            changes.mark()
+        }
+        library.notes["demo"] = "note"
+        check(!changes.value, "unrelated notes leave pin observers untouched")
+        library.pins.insert("demo")
+        check(changes.value, "in-place pin edits notify Swift Observation")
+        let edits = ChangeFlag()
+        withObservationTracking {
+            _ = library.notes["demo"]
+        } onChange: {
+            edits.mark()
+        }
+        library.notes["demo"] = nil
+        check(edits.value, "note removal notifies observers")
         print(checks,"checks passed")
     }
+}
+
+
+private final class ChangeFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var changed = false
+    var value: Bool { lock.withLock { changed } }
+    func mark() { lock.withLock { changed = true } }
 }

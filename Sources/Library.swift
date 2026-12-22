@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 import Security
 
 func tr(_ en: String, _ turkish: String) -> String {
@@ -26,22 +27,24 @@ enum Codex {
 }
 
 @MainActor
-final class Library: ObservableObject {
-    @Published var sources: [Source] = []
-    @Published var entries: [Entry] = []
-    @Published var pins = Set<String>()
-    @Published var notes = [String:String]()
-    @Published var issue: String?
-    @Published var partial = false
-    @Published var scanning = false
-    @Published var last: Date?
-    @Published var codexReady = false
+@Observable
+final class Library {
+    var sources: [Source] = []
+    var entries: [Entry] = []
+    var pins = Set<String>()
+    var notes = [String:String]()
+    var issue: String?
+    var partial = false
+    var scanning = false
+    var last: Date?
+    var codexReady = false
     private var roots = [UUID:URL]()
-    private var generation = 0
-    private var timer: Timer?
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var timer: Timer?
     private let defaults = UserDefaults.standard
 
-    init() {
+    func start() {
+        guard timer == nil else { return }
         pins = Set(defaults.stringArray(forKey:"pins") ?? [])
         notes = defaults.dictionary(forKey:"notes") as? [String:String] ?? [:]
         if let data=defaults.data(forKey:"sources"),let saved=try? JSONDecoder().decode([Source].self,from:data) {

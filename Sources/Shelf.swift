@@ -2,10 +2,12 @@ import SwiftUI
 
 @main
 struct ShelfApp: App {
-    @StateObject private var library=Library()
+    @State private var library = Library()
     var body: some Scene {
         Window("Shelf Community", id:"library") {
-            Dashboard().environmentObject(library)
+            Dashboard()
+                .environment(library)
+                .task { library.start() }
                 .frame(minWidth:790,minHeight:520)
                 .preferredColorScheme(.dark)
         }.defaultSize(width:1060,height:740).windowStyle(.hiddenTitleBar)
@@ -38,7 +40,7 @@ private struct Background: View {
 }
 
 private struct Dashboard:View {
-    @EnvironmentObject var lib: Library
+    @Environment(Library.self) private var lib
     @State private var tab=Tab.all
     @State private var query=""
     @State private var sources=false
@@ -152,7 +154,7 @@ private struct Dashboard:View {
 }
 
 private struct Card: View {
-    @EnvironmentObject var lib: Library
+    @Environment(Library.self) private var lib
     let item:Entry
     let rows:Bool
     let edit:()->Void
@@ -198,7 +200,7 @@ private struct Card: View {
 }
 
 private struct SourcesView:View {
-    @EnvironmentObject var lib:Library
+    @Environment(Library.self) private var lib
     @Environment(\.dismiss) var dismiss
     var body:some View{
         VStack(alignment:.leading,spacing:14){
